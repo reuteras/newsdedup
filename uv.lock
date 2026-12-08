@@ -371,14 +371,14 @@ wheels = [
 
 [[package]]
 name = "miniflux"
-version = "1.1.6"
+version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1e/27/10c7504896b1d1f48dcd1bd12d724593ca37cbd6d0c7440ae8bc2fe62ee1/miniflux-1.1.6.tar.gz", hash = "sha256:e1e1157e34cf3cc0c68ffbff6a257b6a2f2f1893dd03e58bdc92ad898efefe88", size = 12480, upload-time = "2026-03-24T04:42:41.684Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/7a/a2249f3a4cf42916dec7d72f4242b8d70be592e538d48e276c1d36532730/miniflux-1.2.0.tar.gz", hash = "sha256:b6428703e4f133115825ee02a78f70a3c0d7f40cef2c6a9fe4ebb2ec5d93d049", size = 14989, upload-time = "2026-11-29T23:56:33.913Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e2/6c/a89a0dc2f4cf29cec5b891c93145f1cf5b9be5190f621201fe09822f44fc/miniflux-1.1.6-py3-none-any.whl", hash = "sha256:ec5a941ecc8a7534519a7fb1868e1718c1fff3b350ee5d6e119e060a36ac0026", size = 9367, upload-time = "2026-03-24T04:42:40.245Z" },
+    { url = "https://files.pythonhosted.org/packages/33/aa/6b6dbf10283d43f3bff8dbf19a17cedf56e2696d6a428c1db94f280ef12e/miniflux-1.2.0-py3-none-any.whl", hash = "sha256:533e81dea7e00eba605012c841b09a297ed395718d77c236dfda9f382e0d2c54", size = 10437, upload-time = "2026-11-29T23:56:32.793Z" },
 ]
 
 [[package]]
