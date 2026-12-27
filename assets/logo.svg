@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>newsdedup</title>
+  <rect width="512" height="512" fill="#6b2d2d"/>
+  <rect x="176" y="72" width="240" height="280" rx="16" fill="#c98f8f"/>
+  <rect x="84" y="136" width="264" height="304" rx="20" fill="#6b2d2d"/>
+  <rect x="100" y="152" width="232" height="272" rx="14" fill="#ffffff"/>
+  <rect x="136" y="188" width="160" height="68" rx="8" fill="#e4572e"/>
+  <path d="M146 304 H286 M146 356 H286" fill="none" stroke="#6b2d2d" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
