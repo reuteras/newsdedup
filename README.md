@@ -95,10 +95,10 @@ The duplicate detection has been significantly improved with:
 
 1. **Multiple Similarity Algorithms**:
     - `token_sort` - Token-based sorting comparison (original)
-    - `token_set` - Set-based token comparison
-    - `partial` - Partial string matching
+    - `token_set` - Set-based token comparison, also matches a short title contained in a longer one
+    - `partial` - Partial string matching, also matches a short title contained in a longer one
     - `jaccard` - Jaccard similarity coefficient
-    - `combined` - Uses the best result from multiple methods (recommended)
+    - `combined` - Uses the best result of `token_sort` and `jaccard` (recommended)
 
 2. **URL-based Deduplication**:
     - Detects duplicate articles by normalized URLs
@@ -108,7 +108,7 @@ The duplicate detection has been significantly improved with:
 Configure in `newsdedup.toml`:
 
     [newsdedup]
-    similarity_method = "combined"  # Choose: token_sort, token_set, jaccard, or combined
+    similarity_method = "combined"  # token_sort, token_set, partial, jaccard or combined
     check_urls = true              # Enable URL-based deduplication
     ratio = 80                      # Similarity threshold (0-100)
     maxcount = 50                   # Latest articles to learn per feed at startup

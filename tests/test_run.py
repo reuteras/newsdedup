@@ -174,3 +174,8 @@ def test_daemon_survives_failure_to_list_feeds(run, backend):
     run(backend, polls=2)
 
     assert backend.read == [103]
+
+
+def test_unknown_similarity_method_exits(run, backend):
+    with pytest.raises(SystemExit):
+        run(backend, config={"similarity_method": "bogus"})

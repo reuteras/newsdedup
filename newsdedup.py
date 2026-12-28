@@ -5,20 +5,22 @@
 
 import argparse
 import logging
-import re
 import sys
 import time
 import tomllib
 from collections import deque
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
-from rapidfuzz import fuzz
+from rapidfuzz import fuzz, utils
 
 from backends import create_backend
 
 # Constants
 DEFAULT_MAXCOUNT = 50
 MIN_HISTORY_SIZE = 5000
+# Besides everything that starts with utm_
+TRACKING_PARAMS = {"fbclid", "gclid", "msclkid", "mc_cid", "mc_eid"}
 
 
 class LearnedArticle:
@@ -27,6 +29,7 @@ class LearnedArticle:
     def __init__(self, title, url, feed_id, article_id=0):
         """Initialize learned article."""
         self.title = title
+        self.normalized_title = normalize_title(title)
         self.url = url
         self.feed_id = feed_id
         self.id = article_id
@@ -117,34 +120,29 @@ def init_backend(config):
         sys.exit(1)
 
 
+def is_tracking_param(param):
+    """Tell if a name=value query part is only used for tracking."""
+    name = param.split("=", 1)[0].lower()
+    return name.startswith("utm_") or name in TRACKING_PARAMS
+
+
 def normalize_url(url):
-    """Normalize URL by removing tracking parameters and fragments."""
-    # Normalize protocol: convert http:// to https://
-    url = url.replace("http://", "https://")
+    """Normalize URL by removing tracking parameters, fragments and http/https differences."""
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return url
 
-    # Remove common tracking parameters
-    tracking_params = [
-        "utm_source",
-        "utm_medium",
-        "utm_campaign",
-        "utm_term",
-        "utm_content",
-        "fbclid",
-        "gclid",
-        "msclkid",
-        "mc_cid",
-        "mc_eid",
-    ]
+    scheme = "https" if parts.scheme == "http" else parts.scheme
+    query = "&".join(
+        param for param in parts.query.split("&") if param and not is_tracking_param(param)
+    )
+    return urlunsplit((scheme, parts.netloc.lower(), parts.path, query, ""))
 
-    # Remove fragment
-    url_without_fragment = url.split("#")[0]
 
-    # Remove tracking parameters
-    for param in tracking_params:
-        url_without_fragment = re.sub(rf"[?&]{param}=[^&]*", "", url_without_fragment)
-
-    # Clean up any trailing ? or &
-    return re.sub(r"[?&]$", "", url_without_fragment)
+def normalize_title(title):
+    """Lowercase title and replace punctuation with spaces."""
+    return utils.default_process(title)
 
 
 def jaccard_similarity(str1, str2):
@@ -155,29 +153,38 @@ def jaccard_similarity(str1, str2):
     if not words1 or not words2:
         return 0
 
-    intersection = len(words1.intersection(words2))
-    union = len(words1.union(words2))
+    return int(len(words1 & words2) / len(words1 | words2) * 100)
 
-    return int((intersection / union) * 100) if union > 0 else 0
+
+def combined_similarity(title1, title2):
+    """Return the best of token_sort and jaccard.
+
+    token_set is left out since it gives 100 whenever all words of one title are
+    in the other, for example "Apple" and "Apple sues former chip engineer".
+    """
+    return max(fuzz.token_sort_ratio(title1, title2), jaccard_similarity(title1, title2))
+
+
+SIMILARITY_METHODS = {
+    "token_sort": fuzz.token_sort_ratio,
+    "token_set": fuzz.token_set_ratio,
+    "partial": fuzz.partial_ratio,
+    "jaccard": jaccard_similarity,
+    "combined": combined_similarity,
+}
+
+
+def score_titles(normalized1, normalized2, method):
+    """Calculate similarity between two titles that are already normalized."""
+    # Titles with nothing left to compare must not count as identical
+    if not normalized1 or not normalized2:
+        return 0
+    return SIMILARITY_METHODS[method](normalized1, normalized2)
 
 
 def calculate_similarity(title1, title2, method="token_sort"):
-    """Calculate similarity between two titles using the specified method."""
-    if method == "token_sort":
-        return fuzz.token_sort_ratio(title1, title2)
-    if method == "token_set":
-        return fuzz.token_set_ratio(title1, title2)
-    if method == "partial":
-        return fuzz.partial_ratio(title1, title2)
-    if method == "jaccard":
-        return jaccard_similarity(title1, title2)
-    if method == "combined":
-        # Use a combination of methods for better accuracy
-        token_sort = fuzz.token_sort_ratio(title1, title2)
-        token_set = fuzz.token_set_ratio(title1, title2)
-        jaccard = jaccard_similarity(title1, title2)
-        return max(token_sort, token_set, jaccard)
-    return fuzz.token_sort_ratio(title1, title2)
+    """Calculate similarity (0-100) between two titles, ignoring case and punctuation."""
+    return score_titles(normalize_title(title1), normalize_title(title2), method)
 
 
 def learn_feeds(rss, feeds, history, arguments, maxcount):
@@ -222,11 +229,12 @@ def compare_to_queue(
     queue, head, ratio, arguments, similarity_method="token_sort", internal_only_feeds=frozenset()
 ):
     """Return the similarity with the first matching title in queue, or 0."""
+    normalized_title = normalize_title(head.title)
     for item in queue:
         if not is_candidate(item, head, internal_only_feeds):
             continue
 
-        similarity = calculate_similarity(item.title, head.title, similarity_method)
+        similarity = score_titles(item.normalized_title, normalized_title, similarity_method)
         if similarity > ratio:
             if arguments.verbose:
                 print_time_message(arguments, "### Old title: " + item.title)
@@ -352,6 +360,15 @@ def run(rss, args, configuration, state_file=".newsdedup_state"):
     maxcount = int(newsdedup_config.get("maxcount", DEFAULT_MAXCOUNT))
     sleeptime = int(newsdedup_config.get("sleep", 60))
     retry_interval = max(1, int(newsdedup_config.get("learning_retry_interval", 10)))
+
+    similarity_method = newsdedup_config.get("similarity_method", "combined")
+    if similarity_method not in SIMILARITY_METHODS:
+        print(
+            f"Unknown similarity_method '{similarity_method}', "
+            f"use one of: {', '.join(SIMILARITY_METHODS)}",
+            flush=True,
+        )
+        sys.exit(1)
 
     last_id = load_state(state_file)
     if args.debug:
