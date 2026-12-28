@@ -1,6 +1,6 @@
 import pytest
 
-import backends
+from newsdedup.backend import MinifluxBackend
 
 
 class FakeClient:
@@ -52,7 +52,7 @@ def make_entry(entry_id, status="unread", starred=False):
 @pytest.fixture
 def make_backend():
     def _make(entries):
-        backend = backends.MinifluxBackend("https://example.com", "token")
+        backend = MinifluxBackend("https://example.com", "token")
         backend.client = FakeClient(entries)
         return backend
 

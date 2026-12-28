@@ -1,13 +1,10 @@
-#!/usr/bin/env python3
 """Miniflux backend for RSS deduplication."""
 #
 # Copyright (C) 2025 PR <code@reuteras.se>
 
-try:
-    import miniflux
-except ImportError:
-    miniflux = None
+import sys
 
+import miniflux
 
 # Entries per request; Miniflux allows at most 1000
 PAGE_SIZE = 200
@@ -17,10 +14,6 @@ class MinifluxBackend:
     """Miniflux backend implementation using the official miniflux library."""
 
     def __init__(self, hostname, api_token):
-        if miniflux is None:
-            raise ImportError(
-                "miniflux library is required for Miniflux backend. Install with: pip install miniflux"
-            )
         self.hostname = hostname.rstrip("/")
         self.api_token = api_token
         self.client = None
@@ -178,3 +171,12 @@ def create_backend(config):
     backend = MinifluxBackend(hostname, api_token)
     backend.login()
     return backend
+
+
+def init_backend(config):
+    """Initialize Miniflux RSS backend."""
+    try:
+        return create_backend(config)
+    except Exception as error:  # pylint: disable=broad-except
+        print(f"Could not initialize Miniflux backend: {error}", flush=True)
+        sys.exit(1)

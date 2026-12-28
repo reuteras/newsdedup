@@ -20,10 +20,6 @@ This project uses [uv](https://docs.astral.sh/uv/) for dependency management. To
 
 Then install the project dependencies:
 
-    make sync
-
-Or directly with uv:
-
     uv sync
 
 ## Configuration
@@ -46,26 +42,40 @@ For **Miniflux**:
 
 ### Command Line
 
-Run newsdedup once to check for duplicates:
-
-    uv run newsdedup
-
-Run with debug output:
-
-    uv run newsdedup --debug
-
 Preview changes without marking articles (dry-run mode):
 
     uv run newsdedup --dry-run
+
+Check for duplicates once and exit:
+
+    uv run newsdedup
+
+The exit status is 1 if the check could not be completed. Only errors are shown
+by default. Add `--verbose` to show the duplicates that are found, or `--debug`
+to also show every checked article.
+
+The ID of the last checked article is saved in `.newsdedup_state` in the current
+directory, and the next run continues from there. The first run checks all unread
+articles, so start with `--dry-run`. Remove the file to check all unread articles
+again.
+
+Go through the starred articles and unstar them:
+
+    uv run unstar
+
+List feeds and their IDs, for use in the configuration:
+
+    uv run list-feeds
 
 ### Daemon Mode (Continuous Operation)
 
 Run newsdedup continuously with systemd:
 
     mkdir -p ~/.config/systemd/user/
-    cp newsdedup.service ~/.config/systemd/user/newsdedup.service
+    cp newsdedup.service.default ~/.config/systemd/user/newsdedup.service
 
-Edit the service file to point to your configuration file location if needed:
+Edit `WorkingDirectory` in the copied file, and the path to `uv` if needed. Then
+enable and start the service:
 
     systemctl --user daemon-reload
     systemctl --user enable newsdedup.service
@@ -105,6 +115,9 @@ The duplicate detection has been significantly improved with:
     - Removes tracking parameters automatically
     - Can be disabled in configuration
 
+Titles are compared without regard to case and punctuation. Only the newer of two
+similar articles is marked, so one article of every story is kept.
+
 Configure in `newsdedup.toml`:
 
     [newsdedup]
@@ -114,6 +127,15 @@ Configure in `newsdedup.toml`:
     maxcount = 50                   # Latest articles to learn per feed at startup
     sleep = 60                      # Sleep time between checks in daemon mode
     learning_retry_interval = 10    # Retry feeds that could not be learned every N iterations
+
+## Development
+
+Run the tests, type checks and linters:
+
+    uv run pytest
+    uv run mypy .
+    uv run ruff check .
+    uv run ruff format .
 
 ## Links
 

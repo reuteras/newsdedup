@@ -12,9 +12,9 @@ dependencies = ["rapidfuzz>=3.14.5", "miniflux>=0.0.30"]
 dev = ["mypy>=1.14.0", "pytest>=8.3.4", "ruff>=0.17.5"]
 
 [project.scripts]
-newsdedup = "newsdedup:main"
-unstar = "unstar:main"
-list-feeds = "list_feeds:main"
+newsdedup = "newsdedup.cli:main"
+unstar = "newsdedup.unstar:main"
+list-feeds = "newsdedup.list_feeds:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -72,8 +72,5 @@ warn_redundant_casts = true
 module = "miniflux"
 ignore_missing_imports = true
 
-[tool.hatch.metadata]
-allow-direct-references = true
-
 [tool.hatch.build.targets.wheel]
-packages = ["."]
+packages = ["src/newsdedup"]

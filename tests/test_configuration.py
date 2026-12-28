@@ -1,6 +1,6 @@
 import pytest
 
-from newsdedup import read_configuration
+from newsdedup.config import read_configuration
 
 
 def test_read_configuration_missing_file_exits(tmp_path):

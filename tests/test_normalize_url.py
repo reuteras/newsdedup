@@ -1,4 +1,4 @@
-from newsdedup import normalize_url
+from newsdedup.similarity import normalize_url
 
 
 def test_upgrades_http_to_https():

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Unstar RSS articles."""
 #
 # Copyright (C) 2015-2023 PR <code@reuteras.se>
@@ -9,7 +8,8 @@ import operator
 import re
 import sys
 
-import newsdedup
+from newsdedup.backend import init_backend
+from newsdedup.config import read_configuration
 
 
 def shorten_url(args, head):
@@ -88,11 +88,6 @@ def main():
 
     if args.quiet:
         logging.captureWarnings(True)
-    configuration = newsdedup.read_configuration(args.configFile)
-    rss_api = newsdedup.init_backend(configuration)
+    configuration = read_configuration(args.configFile)
+    rss_api = init_backend(configuration)
     unstar_unread(rss_api, args)
-
-
-# Run main function
-if __name__ == "__main__":
-    main()

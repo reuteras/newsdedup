@@ -1,6 +1,6 @@
 import pytest
 
-from newsdedup import SIMILARITY_METHODS, calculate_similarity, jaccard_similarity
+from newsdedup.similarity import SIMILARITY_METHODS, calculate_similarity, jaccard_similarity
 
 
 def test_jaccard_identical_strings():

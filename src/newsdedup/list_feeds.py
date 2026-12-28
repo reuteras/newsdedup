@@ -1,9 +1,9 @@
-#!/usr/bin/env python
 """List feeds."""
 #
 # Copyright (C) 2021 PR <code@reuteras.se>
 
-from newsdedup import init_backend, read_configuration
+from newsdedup.backend import init_backend
+from newsdedup.config import read_configuration
 
 
 def main():
@@ -22,7 +22,3 @@ def main():
         # Fallback: just list all feeds without category filtering
         for feed in rss_api.get_feeds():
             print(feed.id, feed.title)
-
-
-if __name__ == "__main__":
-    main()

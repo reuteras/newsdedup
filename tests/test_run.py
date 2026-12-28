@@ -4,7 +4,7 @@ import argparse
 
 import pytest
 
-import newsdedup
+from newsdedup import dedup
 
 
 class StopLoopError(Exception):
@@ -74,10 +74,10 @@ def run(tmp_path, make_args, monkeypatch):
             if len(sleeps) >= polls:
                 raise StopLoopError
 
-        monkeypatch.setattr(newsdedup.time, "sleep", sleep)
+        monkeypatch.setattr(dedup.time, "sleep", sleep)
         args = make_args(daemon=polls > 0, **arguments)
         try:
-            return newsdedup.run(rss, args, {"newsdedup": config or {}}, str(state_file))
+            return dedup.run(rss, args, {"newsdedup": config or {}}, str(state_file))
         except StopLoopError:
             return None
 
@@ -142,12 +142,14 @@ def test_restart_remembers_earlier_unread_articles(run, backend, make_article):
     assert backend.read == [103, 104]
 
 
-def test_dry_run_changes_nothing(run, backend, capsys):
+def test_dry_run_changes_nothing(run, backend, caplog):
+    caplog.set_level("INFO")
+
     assert run(backend, dry_run=True) is True
 
     assert backend.read == backend.starred == []
     assert not run.state_file.exists()
-    assert "Total duplicates found: 1" in capsys.readouterr().out
+    assert "Total duplicates found: 1" in caplog.text
 
 
 def test_nostar_and_ignore(run, backend):

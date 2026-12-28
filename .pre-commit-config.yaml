@@ -12,7 +12,7 @@ repos:
         # Run inside the project's own uv-managed venv so mypy sees the
         # exact dependency versions pinned in uv.lock instead of a
         # separately resolved isolated environment.
-        entry: uv run --extra dev mypy .
+        entry: uv run --group dev mypy .
         language: system
         pass_filenames: false
         types: [python]
