@@ -15,6 +15,7 @@ class Article:
         self.link = link
         self.id = article_id
         self.unread = unread
+        self.starred = False
 
 
 @pytest.fixture

@@ -23,7 +23,7 @@ api_token = "your-api-token-here"
 
 [newsdedup]
 # Maximum number of articles to learn from PER FEED
-# For each feed, learn up to this many read articles (not total)
+# At startup, learn up to this many of the latest articles in each feed (not total)
 # Example: 50 articles per feed × 100 feeds = 5000 total learned articles
 maxcount = 50
 
@@ -44,8 +44,8 @@ check_urls = true
 sleep = 60
 
 # Retry interval for failed feeds (in iterations)
-# Force re-learning every N iterations to retry feeds that previously timed out
-# Set to a higher value for slower connections or larger feed lists
+# Every N iterations, retry learning from the feeds that failed at startup
+# Feeds that were learned successfully are not requested again
 learning_retry_interval = 10
 
 # Feed IDs to ignore (comma-separated)
@@ -61,11 +61,3 @@ nostar = ""
 # Use this for feeds that have similar content but shouldn't be deduped cross-feed
 # Example: internal_only = [123, 456]
 internal_only = []
-
-# Feed IDs that should deduplicate within themselves
-# Articles from these feeds are checked for duplicates within the same feed,
-# preventing the same article from appearing twice in that feed.
-# These articles WILL still participate in cross-feed deduplication.
-# Use this when a feed publishes the same article multiple times.
-# Example: self_dedup = [789]
-self_dedup = []

@@ -111,9 +111,9 @@ Configure in `newsdedup.toml`:
     similarity_method = "combined"  # Choose: token_sort, token_set, jaccard, or combined
     check_urls = true              # Enable URL-based deduplication
     ratio = 80                      # Similarity threshold (0-100)
-    maxcount = 50                   # Max articles to learn per feed
+    maxcount = 50                   # Latest articles to learn per feed at startup
     sleep = 60                      # Sleep time between checks in daemon mode
-    learning_retry_interval = 10    # Force re-learning every N iterations
+    learning_retry_interval = 10    # Retry feeds that could not be learned every N iterations
 
 ## Links
 
