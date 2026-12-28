@@ -55,12 +55,36 @@ jobs:
           VALIDATE_PYTHON_RUFF_FORMAT: false
           VALIDATE_YAML_PRETTIER: false
 
+  test:
+    name: Test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv
+
+      - name: Run tests
+        run: uv run --locked pytest
+
+      - name: Run mypy
+        run: uv run --locked mypy .
+
   # The required check (ruleset required-checks) that Dependabot auto-merge
   # waits for; see dev-docs docs/github.md.
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [build]
+    needs: [build, test]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

@@ -1,4 +1,4 @@
-from newsdedup import load_state, save_state
+from newsdedup.config import load_state, save_state
 
 
 def test_load_state_missing_file_returns_zero(tmp_path):

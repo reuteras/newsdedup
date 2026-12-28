@@ -15,6 +15,7 @@ class Article:
         self.link = link
         self.id = article_id
         self.unread = unread
+        self.starred = False
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def make_article():
 @pytest.fixture
 def make_args():
     def _make(**overrides):
-        defaults = {"debug": False, "verbose": False, "daemon": False, "dry_run": False}
+        defaults = {"daemon": False, "dry_run": False}
         defaults.update(overrides)
         return argparse.Namespace(**defaults)
 

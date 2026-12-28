@@ -1,22 +1,19 @@
-#!/usr/bin/env python3
 """Miniflux backend for RSS deduplication."""
 #
 # Copyright (C) 2025 PR <code@reuteras.se>
 
-try:
-    import miniflux
-except ImportError:
-    miniflux = None
+import sys
+
+import miniflux
+
+# Entries per request; Miniflux allows at most 1000
+PAGE_SIZE = 200
 
 
 class MinifluxBackend:
     """Miniflux backend implementation using the official miniflux library."""
 
     def __init__(self, hostname, api_token):
-        if miniflux is None:
-            raise ImportError(
-                "miniflux library is required for Miniflux backend. Install with: pip install miniflux"
-            )
         self.hostname = hostname.rstrip("/")
         self.api_token = api_token
         self.client = None
@@ -47,10 +44,15 @@ class MinifluxBackend:
         since_id=None,
         limit=None,
         show_excerpt=False,  # noqa: ARG002
+        offset=None,
+        direction="asc",
     ):
-        """Get entries/headlines."""
+        """Get one page of entries/headlines sorted by ID.
+
+        Miniflux returns at most 100 entries unless limit is given.
+        """
         # Note: show_excerpt parameter kept for API compatibility but not used in Miniflux
-        kwargs = {}
+        kwargs = {"order": "id", "direction": direction}
 
         if view_mode == "unread":
             kwargs["status"] = "unread"
@@ -67,6 +69,9 @@ class MinifluxBackend:
         if limit:
             kwargs["limit"] = limit
 
+        if offset:
+            kwargs["offset"] = offset
+
         if feed_id and feed_id != -1:
             kwargs["feed_id"] = feed_id
 
@@ -75,19 +80,42 @@ class MinifluxBackend:
         entries = response.get("entries", []) if isinstance(response, dict) else response
         return [MinifluxArticle(entry) for entry in entries]
 
-    def get_unread_count(self):
-        """Get total unread count."""
-        response = self.client.get_entries(status="unread", limit=1)
-        # get_entries returns a dict with "total" key containing total count
-        return response.get("total", 0) if isinstance(response, dict) else 0
+    def get_unread_since(self, last_id):
+        """Get all unread articles with an ID above last_id, lowest ID first."""
+        articles = []
+        while True:
+            page = self.get_headlines(since_id=last_id, limit=PAGE_SIZE)
+            articles.extend(page)
+            if len(page) < PAGE_SIZE:
+                return articles
+            last_id = page[-1].id
+
+    def get_latest(self, feed_id, count):
+        """Get the latest count articles, read or unread, from a feed."""
+        articles = []
+        while len(articles) < count:
+            limit = min(count - len(articles), PAGE_SIZE)
+            page = self.get_headlines(
+                feed_id=feed_id,
+                view_mode="all_articles",
+                limit=limit,
+                offset=len(articles),
+                direction="desc",
+            )
+            articles.extend(page)
+            if len(page) < limit:
+                break
+        return articles
 
     def mark_read(self, article_id):
         """Mark an article as read."""
         self.client.update_entries([article_id], status="read")
 
-    def mark_starred(self, article_id):
-        """Star/bookmark an article."""
-        self.client.toggle_bookmark(article_id)
+    def mark_starred(self, article):
+        """Star/bookmark an article, unless it is already starred."""
+        # The API call is a toggle, so it would unstar an already starred article
+        if not article.starred:
+            self.client.toggle_bookmark(article.id)
 
     def toggle_starred(self, article_id):
         """Toggle star/bookmark status."""
@@ -126,6 +154,7 @@ class MinifluxArticle:
         self.link = entry_data.get("url", "")
         self.feed_id = entry_data.get("feed", {}).get("id")
         self.feed_title = entry_data.get("feed", {}).get("title", "Unknown")
+        self.starred = entry_data.get("starred", False)
         self.unread = entry_data.get("status") == "unread"
         self.is_updated = entry_data.get("changed_at") != entry_data.get("published_at")
 
@@ -142,3 +171,12 @@ def create_backend(config):
     backend = MinifluxBackend(hostname, api_token)
     backend.login()
     return backend
+
+
+def init_backend(config):
+    """Initialize Miniflux RSS backend."""
+    try:
+        return create_backend(config)
+    except Exception as error:  # pylint: disable=broad-except
+        print(f"Could not initialize Miniflux backend: {error}", flush=True)
+        sys.exit(1)

@@ -1,4 +1,6 @@
-from newsdedup import calculate_similarity, jaccard_similarity
+import pytest
+
+from newsdedup.similarity import SIMILARITY_METHODS, calculate_similarity, jaccard_similarity
 
 
 def test_jaccard_identical_strings():
@@ -41,11 +43,26 @@ def test_calculate_similarity_combined_is_at_least_each_component():
     b = "new iPhone released by Apple"
     combined = calculate_similarity(a, b, "combined")
     assert combined >= calculate_similarity(a, b, "token_sort")
-    assert combined >= calculate_similarity(a, b, "token_set")
-    assert combined >= jaccard_similarity(a, b)
+    assert combined >= calculate_similarity(a, b, "jaccard")
 
 
-def test_calculate_similarity_unknown_method_falls_back_to_token_sort():
-    a = "Apple releases new iPhone"
-    b = "new iPhone released by Apple"
-    assert calculate_similarity(a, b, "bogus-method") == calculate_similarity(a, b, "token_sort")
+@pytest.mark.parametrize(
+    ("short", "long"),
+    [
+        ("Apple", "Apple sues former chip engineer"),
+        ("Security update", "Security update for Debian kernel breaks wifi"),
+    ],
+)
+def test_combined_does_not_match_short_title_contained_in_longer(short, long):
+    assert calculate_similarity(short, long, "combined") < 80
+
+
+@pytest.mark.parametrize("method", SIMILARITY_METHODS)
+def test_similarity_ignores_case_and_punctuation(method):
+    assert calculate_similarity("APPLE UNVEILS IPHONE!", "Apple unveils iPhone", method) == 100
+
+
+@pytest.mark.parametrize("method", SIMILARITY_METHODS)
+def test_titles_without_words_never_match(method):
+    assert calculate_similarity("...", "???", method) == 0
+    assert calculate_similarity("", "", method) == 0
