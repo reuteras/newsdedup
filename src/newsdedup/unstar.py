@@ -26,7 +26,7 @@ def unstar_unread(rss_api, args):
     """Unstar messages"""
     limit = args.limit if isinstance(args.limit, int) else args.limit[0]
 
-    headlines = rss_api.get_headlines(view_mode="starred", show_excerpt=False)
+    headlines = rss_api.get_headlines(view_mode="starred")
     while headlines:
         listed = 0
         read_list = []
@@ -48,7 +48,8 @@ def unstar_unread(rss_api, args):
                 read_list = []
                 if unstar == "q":
                     sys.exit()
-        headlines = rss_api.get_headlines(view_mode="starred", show_excerpt=False)
+        # Continue after this page, so that kept articles aren't shown again
+        headlines = rss_api.get_headlines(view_mode="starred", since_id=headlines[-1].id)
 
 
 def main():
